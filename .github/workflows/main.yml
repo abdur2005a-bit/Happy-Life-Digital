@@ -10,13 +10,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Set app name to Happy Life Digital
-        run: sed -i 's/android:label="Signage Kiosk"/android:label="Happy Life Digital"/' SignageKioskWiFi/app/src/main/AndroidManifest.xml
+      - name: Clean UTF-8 BOM and set app name
+        run: |
+          find SignageKioskWiFi -type f \( -name "*.gradle" -o -name "*.properties" -o -name "*.xml" -o -name "*.kt" \) -exec sed -i '1s/^\xEF\xBB\xBF//' {} +
+          sed -i 's/android:label="Signage Kiosk"/android:label="Happy Life Digital"/' SignageKioskWiFi/app/src/main/AndroidManifest.xml
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
-      - uses: android-actions/setup-android@v3
+      - name: Ensure Android SDK 34 is installed
+        run: |
+          SDKM=$(command -v sdkmanager || ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | head -n 1)
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "platforms;android-34" "build-tools;34.0.0"
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.9
